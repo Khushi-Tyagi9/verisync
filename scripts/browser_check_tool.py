@@ -100,38 +100,88 @@ def main() -> int:
                       const r = (s) => document.querySelector(s).getBoundingClientRect();
                       const tabs = document.querySelector('.tabs');
                       const wm = document.querySelector('.wordmark');
+                      const h1 = document.querySelector('h1');
                       return {
                         scrollY: window.scrollY, topbar: r('.topbar').top, wordmark: r('.wordmark').top,
                         wmOverflow: wm.scrollHeight - wm.clientHeight,
                         tabsOverflowY: tabs.scrollHeight - tabs.clientHeight,
                         tabsStyle: getComputedStyle(tabs).overflowY,
                         font: getComputedStyle(document.body).fontFamily,
-                        interLoaded: document.fonts.check('15px Inter'),
-                        howtoOpen: document.getElementById('howto').open,
-                        titleGap: document.querySelector('#panel-reconcile .page-title').getBoundingClientRect().top - r('.topbar').bottom,
+                        h1Text: h1.textContent.trim(), h1Size: parseFloat(getComputedStyle(h1).fontSize),
+                        h1Top: h1.getBoundingClientRect().top, h1Bottom: h1.getBoundingClientRect().bottom,
+                        barBottom: r('.topbar').bottom, vh: window.innerHeight,
+                        firstHeading: document.querySelector('h1, h2').tagName,
+                        navLinks: Array.from(document.querySelectorAll('.navlinks a')).map(a => a.textContent.trim()),
+                        sticky: getComputedStyle(document.querySelector('.topbar')).position,
+                        navWraps: document.querySelector('.topbar-row').scrollHeight > document.querySelector('.topbar').clientHeight,
                       };
                     }""")
                     check(layout["scrollY"] == 0 and layout["topbar"] >= 0 and layout["wordmark"] >= 0 and layout["wmOverflow"] <= 0,
-                          f"header is fully visible, nothing clipped ({layout})")
+                          f"top bar is fully visible, nothing clipped ({layout['topbar']}, {layout['wordmark']})")
+                    check(layout["sticky"] == "sticky" and not layout["navWraps"], "top bar is sticky and its links stay on one row")
+                    check(layout["navLinks"] == ["How it works", "Try it", "System activity"], f"top bar links {layout['navLinks']}")
                     check(layout["tabsOverflowY"] <= 0 and layout["tabsStyle"] == "hidden",
                           "tab row has no vertical overflow, so no stray scrollbar")
                     check(layout["font"].startswith('"Inter"') or layout["font"].startswith("Inter"), "Inter is the first font")
                     page.evaluate("document.fonts.ready")
                     check(page.evaluate("document.fonts.check('15px Inter')"), "self-hosted Inter loaded")
-                    check(layout["howtoOpen"] is False, "How it works starts collapsed")
-                    check(layout["titleGap"] >= 24, f"page title has room below the top bar ({layout['titleGap']:.0f}px)")
-                    page.screenshot(path=str(out / f"{tag}-1-empty.png"), full_page=True)
+                    want = (56, 72) if vp_name == "desktop" else (38, 42)
+                    check(layout["h1Text"] == "Verisync" and want[0] <= layout["h1Size"] <= want[1],
+                          f"hero h1 reads Verisync at {layout['h1Size']}px")
+                    check(layout["firstHeading"] == "H1" and layout["barBottom"] <= layout["h1Top"] < layout["h1Bottom"] <= layout["vh"],
+                          "hero h1 is the first thing visible, below the top bar, inside the first screen")
+                    check(page.is_visible(".hero-actions .btn.primary") and page.is_visible(".hero .fine"),
+                          "hero buttons and the note are visible")
+                    check(not page.is_visible("#txtGateway") and not page.is_visible("#txtMerchant"),
+                          "large textareas are hidden by default")
+                    check(page.is_visible("#dropGateway") and page.is_visible("#dropMerchant"), "both upload cards are shown")
+                    page.screenshot(path=str(out / f"{tag}-0-hero.png"))
+                    page.screenshot(path=str(out / f"{tag}-1-landing.png"), full_page=True)
 
-                    page.click("#howto > summary")
-                    howto = page.inner_text("#howto")
-                    check(all(c in howto for c in ("AUTO_CORRECT", "CONSISTENT", "FLAGGED_RISKY", "DISPUTED",
-                                                    "CORRELATION_FAILED", "UNRESOLVED")),
-                          "How it works explains all six verdicts")
-                    page.screenshot(path=str(out / f"{tag}-0-how-it-works.png"), full_page=True)
-                    page.click("#howto > summary")
+                    steps_rows = page.evaluate("new Set(Array.from(document.querySelectorAll('.steps3 li')).map(e => e.offsetTop)).size")
+                    card_cols = page.evaluate("new Set(Array.from(document.querySelectorAll('.verdict-grid li')).map(e => e.offsetLeft)).size")
+                    if vp_name == "desktop":
+                        check(steps_rows == 1, "three steps sit side by side")
+                        check(card_cols == 3, "verdict cards are in three columns")
+                    else:
+                        check(steps_rows == 3 and card_cols == 1, "steps and verdict cards stack on a phone")
+
+                    page.click(".hero-actions a >> text=How it works")
+                    page.wait_for_timeout(900)
+                    how_top = page.evaluate("document.getElementById('how').getBoundingClientRect().top")
+                    check(0 <= how_top <= 120, f"hero How it works button scrolls to the section ({how_top:.0f}px)")
+                    page.evaluate("window.scrollTo(0, 0)")
+                    page.click(".hero-actions a >> text=Try it")
+                    page.wait_for_timeout(1000)
+                    pos = page.evaluate("""() => ({top: document.getElementById('try').getBoundingClientRect().top,
+                                                  h2: document.getElementById('hTry').getBoundingClientRect().top,
+                                                  bar: document.querySelector('.topbar').getBoundingClientRect().bottom,
+                                                  hash: location.hash})""")
+                    check(pos["hash"] == "#try" and pos["top"] <= 120 and pos["h2"] >= pos["bar"],
+                          f"Try it scrolls to #try and the sticky bar does not cover its heading ({pos})")
+                    page.screenshot(path=str(out / f"{tag}-2-tool.png"))
+
+                    page.evaluate("window.scrollTo(0, 0)")
+                    page.click(".navlinks a >> text=How it works")
+                    page.wait_for_timeout(900)
+                    check(page.evaluate("Math.abs(document.getElementById('how').getBoundingClientRect().top) < 120"),
+                          "top bar link How it works scrolls to #how")
+
+                    page.click("#togglePaste")
+                    check(page.is_visible("#txtGateway") and page.is_visible("#txtMerchant"),
+                          "Paste text instead reveals both textareas")
+                    page.click("#togglePaste")
+                    check(not page.is_visible("#txtGateway"), "the textareas can be hidden again")
+
+                    verdicts = page.inner_text("#verdicts")
+                    check(all(c in verdicts for c in ("AUTO_CORRECT", "CONSISTENT", "FLAGGED_RISKY", "DISPUTED",
+                                                       "CORRELATION_FAILED", "UNRESOLVED")),
+                          "What you get lists all six verdicts")
 
                     page.click("#loadSample")
                     page.wait_for_function("document.getElementById('txtGateway').value.length > 50")
+                    check("Sample data" in page.inner_text("#metaGateway") and "rows" in page.inner_text("#metaMerchant"),
+                          f"upload cards show source and row count ({page.inner_text('#metaGateway')!r})")
                     check(not page.is_disabled("#run"), "Run is enabled once both inputs are filled")
                     page.click("#run")
                     page.wait_for_selector("#rows tr.datarow", state="attached")
@@ -148,7 +198,7 @@ def main() -> int:
                     main_text = page.inner_text("#rows")
                     check("drift=" not in main_text and "INDETERMINATE" not in main_text and "!=" not in main_text,
                           "no engine terms in the collapsed results table")
-                    page.screenshot(path=str(out / f"{tag}-2-results.png"), full_page=True)
+                    page.screenshot(path=str(out / f"{tag}-3-results.png"), full_page=True)
 
                     page.click("#chips .chip >> text=Data conflict")
                     check(page.locator("#rows tr.datarow").count() == 2, "verdict chip filters the table")
@@ -166,7 +216,7 @@ def main() -> int:
                     reason = page.locator("#rows tr.datarow", has_text="order_1006").locator("td.reason").inner_text()
                     check("disagree on the amount" in reason and "!=" not in reason, f"plain reason on screen ({reason!r})")
                     check("!=" in page.inner_text("tr.trailrow:not([hidden])"), "engine detail stays inside the expanded trail")
-                    page.screenshot(path=str(out / f"{tag}-3-expanded.png"), full_page=True)
+                    page.screenshot(path=str(out / f"{tag}-4-expanded.png"), full_page=True)
 
                     if vp_name == "phone":
                         page.select_option("#sortSel", "amount:1")   # header is collapsed on phones
@@ -193,25 +243,28 @@ def main() -> int:
                         page.evaluate("document.querySelector('table.results tbody tr:nth-child(12)').scrollIntoView({block: 'start'})")
                         page.evaluate("window.scrollBy(0, -10)")
                         head_top = page.evaluate("document.querySelector('table.results thead th').getBoundingClientRect().top")
-                        check(-1 <= head_top <= 1, f"table header sticks to the top while scrolling ({head_top:.1f}px)")
+                        bar = page.evaluate("document.querySelector('.topbar').getBoundingClientRect().bottom")
+                        check(abs(head_top - bar) <= 1.5, f"table header sticks just under the top bar ({head_top:.1f}px vs {bar:.1f}px)")
                         page.evaluate("window.scrollTo(0, 0)")
                     overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                     check(overflow <= 0, f"no horizontal page scroll (overflow {overflow}px)")
 
                     if vp_name == "desktop" or scheme == "dark":
-                        page.click("#tab-activity")
+                        page.click(".navlinks a >> text=System activity")
+                        check(page.get_attribute("#tab-activity", "aria-selected") == "true", "top bar System activity link opens the activity tab")
                         page.wait_for_selector("#actError:not([hidden])", timeout=30000)
                         check("unavailable" in page.inner_text("#actError"), "activity tab shows a designed error state without a database")
-                        page.screenshot(path=str(out / f"{tag}-4-activity.png"), full_page=True)
+                        page.screenshot(path=str(out / f"{tag}-5-activity.png"), full_page=True)
                         page.click("#tab-reconcile")
 
                     if tag == "desktop-light":
                         page.click("[data-clear=Gateway]")
+                        page.click("#togglePaste")
                         page.fill("#txtGateway", "order_id,state\nA,captured\n")
                         page.click("#run")
                         page.wait_for_selector("#resError:not([hidden])")
                         check("amount" in page.inner_text("#resError"), "bad input shows a clear error")
-                        page.screenshot(path=str(out / f"{tag}-5-error.png"), full_page=True)
+                        page.screenshot(path=str(out / f"{tag}-6-error.png"), full_page=True)
 
                         # A plain-text 500 (what a broken deployment returns) and a
                         # JSON error must both show a readable message, never "null".

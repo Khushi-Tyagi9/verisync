@@ -1,4 +1,6 @@
-/* Tabs: accessible tablist with roving tabindex, arrow/Home/End keys, #hash. */
+/* Tabs inside the Try it section: accessible tablist with roving tabindex,
+   arrow/Home/End keys. A link with data-tab (top bar) opens that tab; a
+   #activity or #live hash on load does the same. */
 (function () {
   "use strict";
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -18,7 +20,6 @@
       if (panel) panel.hidden = !on;
     }
     if (focus) target.focus();
-    try { history.replaceState(null, "", "#" + current); } catch (e) { /* file:// etc. */ }
     for (const fn of listeners) fn(current);
   }
 
@@ -41,6 +42,15 @@
     select,
   };
 
+  for (const a of document.querySelectorAll("a[data-tab]")) {
+    a.addEventListener("click", () => select(a.dataset.tab, false));
+  }
+
   const initial = (location.hash || "").replace("#", "");
-  select(tabs.some((t) => nameOf(t) === initial) ? initial : "reconcile", false);
+  const fromHash = tabs.some((t) => nameOf(t) === initial);
+  select(fromHash ? initial : "reconcile", false);
+  if (fromHash) {
+    const section = document.getElementById("try");
+    if (section) section.scrollIntoView();
+  }
 })();

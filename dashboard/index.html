@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="description" content="Compare your payment gateway's records with your merchant's order records. Nothing is stored and no merchant system is changed." />
-<title>verisync · reconcile payments</title>
+<title>Verisync · payment reconciliation</title>
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/assets/app.css" />
 </head>
@@ -13,127 +13,149 @@
 
 <header class="topbar">
   <div class="container">
-    <div class="topbar-row">
-      <span class="wordmark">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4"/><path d="M6 8h8l-2.5-2.5M14 12H6l2.5 2.5"/></svg>
-        verisync
-      </span>
-      <div class="topbar-meta">
-        <!--SNAPSHOT_LABEL-->
-        <!--LIVE_BADGE-->
-        <!--DEMO_CONTROL-->
+    <nav class="topbar-row" aria-label="Page">
+      <a class="wordmark" href="#top">Verisync</a>
+      <div class="navlinks">
+        <a href="#how">How it works</a>
+        <a href="#try">Try it</a>
+        <a href="#try" data-tab="activity">System activity</a>
       </div>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Sections">
-      <button class="tab" role="tab" id="tab-reconcile" aria-controls="panel-reconcile" aria-selected="true">Reconcile</button>
-      <!--LIVE_TAB-->
-      <button class="tab" role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1">System activity</button>
-    </div>
+    </nav>
   </div>
 </header>
 
-<main id="main" class="container">
+<main id="main">
+  <!-- ======================= Hero ======================= -->
+  <section class="hero" id="top" aria-labelledby="hTitle">
+    <div class="container">
+      <div class="hero-inner">
+        <h1 id="hTitle">Verisync</h1>
+        <p class="tagline">Find the payments your gateway and your orders disagree on.</p>
+        <p class="description">Upload a gateway export and a merchant export. Verisync matches every order and tells you which match, which can be safely corrected, and which need a person.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#try">Try it</a>
+          <a class="btn" href="#how">How it works</a>
+        </div>
+        <p class="fine" role="note">Recommendations only. Nothing is stored.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= How it works ======================= -->
+  <section class="band" id="how" aria-labelledby="hHow">
+    <div class="container">
+      <h2 class="section-title" id="hHow">How it works</h2>
+      <ol class="steps3">
+        <li><span class="stepl">Step 1</span><h3>Upload two exports</h3><p>A gateway export and a merchant export, as CSV or JSON.</p></li>
+        <li><span class="stepl">Step 2</span><h3>Orders are matched by ID</h3><p>Each <code>order_id</code> is compared across both files, statuses and amounts.</p></li>
+        <li><span class="stepl">Step 3</span><h3>Get a verdict and a reason</h3><p>Every order gets one verdict and a plain explanation of why.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ======================= What you get ======================= -->
+  <section class="band subtle" id="verdicts" aria-labelledby="hGet">
+    <div class="container">
+      <h2 class="section-title" id="hGet">What you get</h2>
+      <p class="section-lead">Six possible verdicts. <strong>Gateway captured but merchant behind</strong> is treated as safe to correct. <strong>Gateway failed but merchant shows paid</strong> is always flagged for a person.</p>
+      <ul class="verdict-grid">
+        <li><span class="pill v-AUTO_CORRECT">Safe to correct</span> <code>AUTO_CORRECT</code><p>The gateway captured the payment but the merchant record is behind, so marking the order paid is recommended.</p></li>
+        <li><span class="pill v-CONSISTENT">Matches</span> <code>CONSISTENT</code><p>Both records agree: paid on both sides, or unpaid on both sides.</p></li>
+        <li><span class="pill v-FLAGGED_RISKY">Risky</span> <code>FLAGGED_RISKY</code><p>The records conflict in a way that is never corrected automatically, such as a failed payment the merchant shows as paid.</p></li>
+        <li><span class="pill v-DISPUTED">Refund or dispute</span> <code>DISPUTED</code><p>A refund or dispute touches a payment that already settled, so a person has to handle it.</p></li>
+        <li><span class="pill v-CORRELATION_FAILED">Data conflict</span> <code>CORRELATION_FAILED</code><p>Two records for the same order disagree on amount or currency, so neither is trusted until the data is fixed.</p></li>
+        <li><span class="pill v-UNRESOLVED">Incomplete</span> <code>UNRESOLVED</code><p>One side is missing, or the gateway has no final outcome yet, so there is nothing safe to compare.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================= The tool ======================= -->
+  <section class="band tool" id="try" aria-labelledby="hTry">
+    <div class="container">
+      <div class="tool-head">
+        <h2 class="section-title" id="hTry">Try it</h2>
+        <div class="topbar-meta">
+          <!--SNAPSHOT_LABEL-->
+          <!--LIVE_BADGE-->
+          <!--DEMO_CONTROL-->
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Tool sections">
+        <button class="tab" role="tab" id="tab-reconcile" aria-controls="panel-reconcile" aria-selected="true">Reconcile</button>
+        <!--LIVE_TAB-->
+        <button class="tab" role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1">System activity</button>
+      </div>
+
   <!-- ======================= Reconcile ======================= -->
   <section class="tabpanel" role="tabpanel" id="panel-reconcile" aria-labelledby="tab-reconcile">
-    <div class="intro">
-      <h1 class="page-title">Reconcile payments</h1>
-      <p class="description">Compare your payment gateway's records with your merchant's order records, and see which orders match, which can be safely corrected, and which need a person to look.</p>
-      <p class="note" role="note">
-        <svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.8M8 5h.01" stroke-linecap="round"/></svg>
-        <span><strong>Recommendations only.</strong> This tool suggests corrections. It does not change any merchant system, and your files are not stored.</span>
-      </p>
-
-      <details class="howto" id="howto">
-        <summary>How it works</summary>
-        <div class="howto-body">
-          <ol class="steps">
-            <li>Upload a gateway export and a merchant export (CSV or JSON), or load the sample.</li>
-            <li>Verisync matches orders by <code>order_id</code> and compares the two statuses and amounts.</li>
-            <li>Each order gets a verdict and a reason. Nothing is changed or stored.</li>
-          </ol>
-          <div class="tablewrap">
-            <table class="grid">
-              <caption class="sr-only">What each verdict means</caption>
-              <thead><tr><th scope="col">Verdict</th><th scope="col">What it means</th></tr></thead>
-              <tbody>
-                <tr><td><span class="pill v-AUTO_CORRECT">Safe to correct</span> <code>AUTO_CORRECT</code></td><td>The gateway captured the payment but the merchant record is behind (pending or failed), so marking the order paid is recommended.</td></tr>
-                <tr><td><span class="pill v-CONSISTENT">Matches</span> <code>CONSISTENT</code></td><td>Both records agree: paid on both sides, or unpaid on both sides.</td></tr>
-                <tr><td><span class="pill v-FLAGGED_RISKY">Risky</span> <code>FLAGGED_RISKY</code></td><td>The records conflict in a way that is never corrected automatically, such as a failed payment the merchant shows as paid.</td></tr>
-                <tr><td><span class="pill v-DISPUTED">Refund or dispute</span> <code>DISPUTED</code></td><td>A refund or dispute touches a payment that already settled, so a person has to handle it.</td></tr>
-                <tr><td><span class="pill v-CORRELATION_FAILED">Data conflict</span> <code>CORRELATION_FAILED</code></td><td>Two records for the same order disagree on amount or currency, so neither is trusted until the data is fixed.</td></tr>
-                <tr><td><span class="pill v-UNRESOLVED">Incomplete</span> <code>UNRESOLVED</code></td><td>One side is missing, or the gateway has no final outcome yet, so there is nothing safe to compare.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="rules"><strong>Gateway captured but merchant behind</strong> is treated as safe to correct. <strong>Gateway failed but merchant shows paid</strong> is always flagged for a person.</p>
-        </div>
-      </details>
-    </div>
-
     <section aria-labelledby="hUpload">
-      <h2 class="label section-label" id="hUpload">Upload data</h2>
-      <div class="toolbar">
-        <fieldset style="border:0;margin:0;padding:0;min-width:0">
+      <h3 class="sr-only" id="hUpload">Upload data</h3>
+      <div class="uploads">
+        <section class="drop" id="dropGateway" aria-labelledby="hGateway">
+          <div class="drop-head">
+            <h4 id="hGateway">Gateway export</h4>
+            <span class="meta" id="metaGateway" aria-live="polite">Empty</span>
+          </div>
+          <div class="drop-foot">
+            <button type="button" class="btn" data-pick="Gateway">Choose file</button>
+            <input type="file" id="fileGateway" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden />
+            <button type="button" class="btn link" data-clear="Gateway">Clear</button>
+            <span class="droptext">or drop a file here</span>
+            <p class="cols">Needs <code>order_id</code>, <code>status</code>, <code>amount</code>. Optional: currency, payment_id, refund_id, dispute_id, event_time.</p>
+          </div>
+          <div class="paste" data-paste hidden>
+            <label class="sr-only" for="txtGateway">Gateway export (paste CSV or JSON)</label>
+            <textarea id="txtGateway" spellcheck="false" placeholder="Paste CSV or JSON"></textarea>
+          </div>
+        </section>
+
+        <section class="drop" id="dropMerchant" aria-labelledby="hMerchant">
+          <div class="drop-head">
+            <h4 id="hMerchant">Merchant orders</h4>
+            <span class="meta" id="metaMerchant" aria-live="polite">Empty</span>
+          </div>
+          <div class="drop-foot">
+            <button type="button" class="btn" data-pick="Merchant">Choose file</button>
+            <input type="file" id="fileMerchant" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden />
+            <button type="button" class="btn link" data-clear="Merchant">Clear</button>
+            <span class="droptext">or drop a file here</span>
+            <p class="cols">Needs <code>order_id</code>, <code>status</code>. Optional: amount, currency, event_time.</p>
+          </div>
+          <div class="paste" data-paste hidden>
+            <label class="sr-only" for="txtMerchant">Merchant orders (paste CSV or JSON)</label>
+            <textarea id="txtMerchant" spellcheck="false" placeholder="Paste CSV or JSON"></textarea>
+          </div>
+        </section>
+      </div>
+      <p class="pastebar"><button type="button" class="btn link" id="togglePaste" aria-expanded="false">Paste text instead</button></p>
+
+      <div class="runbar">
+        <button type="button" class="btn primary" id="run" disabled>Run</button>
+        <button type="button" class="btn" id="loadSample">Load sample data</button>
+        <span class="links">
+          <a href="#" id="tplGateway" download="verisync-gateway-template.csv">Gateway template (CSV)</a>
+          <a href="#" id="tplMerchant" download="verisync-merchant-template.csv">Merchant template (CSV)</a>
+        </span>
+        <fieldset class="unitset">
           <legend class="sr-only">Amount unit in your files</legend>
           <div class="seg">
             <label><input type="radio" name="unit" value="rupees" checked /><span>Rupees</span></label>
             <label><input type="radio" name="unit" value="paise" /><span>Paise</span></label>
           </div>
         </fieldset>
-        <span class="sub" id="unitHelp">Amounts like 1200.50 mean rupees.</span>
-        <button type="button" class="btn" id="loadSample">Load sample data</button>
-        <span class="links">
-          <a href="#" id="tplGateway" download="verisync-gateway-template.csv">Gateway template (CSV)</a>
-          <a href="#" id="tplMerchant" download="verisync-merchant-template.csv">Merchant template (CSV)</a>
-        </span>
       </div>
-
-      <div class="uploads">
-        <section class="drop" id="dropGateway" aria-labelledby="hGateway">
-          <div class="drop-head">
-            <h3 id="hGateway">Gateway export</h3>
-            <span class="meta" id="metaGateway" aria-live="polite">Empty</span>
-          </div>
-          <label class="sr-only" for="txtGateway">Gateway data (paste CSV or JSON)</label>
-          <textarea id="txtGateway" spellcheck="false" placeholder="Drop a file here, or paste CSV or JSON"></textarea>
-          <div class="drop-foot">
-            <button type="button" class="btn" data-pick="Gateway">Choose file</button>
-            <input type="file" id="fileGateway" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden />
-            <button type="button" class="btn link" data-clear="Gateway">Clear</button>
-            <p class="cols">Needs <code>order_id</code>, <code>status</code>, <code>amount</code>. Optional: currency, payment_id, refund_id, dispute_id, event_time.</p>
-          </div>
-        </section>
-
-        <section class="drop" id="dropMerchant" aria-labelledby="hMerchant">
-          <div class="drop-head">
-            <h3 id="hMerchant">Merchant orders</h3>
-            <span class="meta" id="metaMerchant" aria-live="polite">Empty</span>
-          </div>
-          <label class="sr-only" for="txtMerchant">Merchant data (paste CSV or JSON)</label>
-          <textarea id="txtMerchant" spellcheck="false" placeholder="Drop a file here, or paste CSV or JSON"></textarea>
-          <div class="drop-foot">
-            <button type="button" class="btn" data-pick="Merchant">Choose file</button>
-            <input type="file" id="fileMerchant" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden />
-            <button type="button" class="btn link" data-clear="Merchant">Clear</button>
-            <p class="cols">Needs <code>order_id</code>, <code>status</code>. Optional: amount, currency, event_time.</p>
-          </div>
-        </section>
-      </div>
-
-      <div class="runbar">
-        <button type="button" class="btn primary" id="run" disabled>Run</button>
-        <span class="status" id="runStatus" role="status" aria-live="polite">Add both files to begin, or load the sample.</span>
-      </div>
+      <p class="sub" id="unitHelp">Amounts like 1200.50 mean rupees.</p>
+      <p class="status" id="runStatus" role="status" aria-live="polite">Add both files to begin, or load the sample.</p>
     </section>
 
     <section aria-labelledby="hResults" id="results">
       <div class="results-head">
-        <h2 class="label" id="hResults">Results</h2>
+        <h3 class="label" id="hResults">Results</h3>
       </div>
 
       <div id="resEmpty" class="state">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>
-        <h3>No results yet</h3>
+        <h4>No results yet</h4>
         <p>Load the sample data to see every kind of verdict, or add your own two files and press Run.</p>
       </div>
       <div id="resLoading" class="skeleton" hidden aria-hidden="true">
@@ -187,7 +209,7 @@
     </section>
 
     <section class="actions-block" aria-labelledby="hActions">
-      <h2 class="label" id="hActions">Recommended actions</h2>
+      <h3 class="label" id="hActions">Recommended actions</h3>
       <div class="actions">
         <button type="button" class="btn" id="dlCorrections" disabled>Download corrections CSV</button>
         <button type="button" class="btn" id="dlReview" disabled>Download review CSV</button>
@@ -201,7 +223,7 @@
   <!-- ======================= System activity ======================= -->
   <section class="tabpanel" role="tabpanel" id="panel-activity" aria-labelledby="tab-activity" hidden>
     <div class="activity-head">
-      <h2 class="page-title">System activity</h2>
+      <h3 class="panel-title">System activity</h3>
       <span class="livestate"><span class="dot" id="dot"></span><span id="livetext">connecting&hellip;</span></span>
       <span class="grow"></span>
       <label class="techtoggle"><input type="checkbox" id="techToggle" /> Show technical details</label>
@@ -214,20 +236,20 @@
 
     <div class="split">
       <div>
-        <h3>Needs a person</h3>
+        <h4>Needs a person</h4>
         <p class="hint">Genuine anomalies the system would not settle by itself.</p>
         <div class="bignum" id="rqOpen">&mdash;</div>
         <div class="reason-pills" id="rqChips"></div>
         <ul class="rqlist" id="rqList"></ul>
       </div>
       <div>
-        <h3>Not about an order</h3>
+        <h4>Not about an order</h4>
         <p class="hint">Payment notifications that carry no order id (payment links, legacy flows). Routine, nothing to do.</p>
         <div class="bignum" id="oos">&mdash;</div>
       </div>
     </div>
 
-    <h3 style="margin-bottom:8px">Recent decisions</h3>
+    <h4 style="margin-bottom:8px">Recent decisions</h4>
     <div class="tablewrap feedwrap">
       <table class="grid">
         <caption class="sr-only">Most recent decisions made by the pipeline</caption>
@@ -236,7 +258,16 @@
       </table>
     </div>
   </section>
+    </div>
+  </section>
 </main>
+
+<footer class="footer">
+  <div class="container">
+    <p>Tested on simulated data. Verisync records recommended corrections; it does not change any merchant system.</p>
+    <p><a href="https://github.com/Khushi-Tyagi9/verisync">Source on GitHub</a></p>
+  </div>
+</footer>
 <script src="/assets/shell.js" defer></script>
 <script src="/assets/tool.js" defer></script>
 <script src="/assets/activity.js" defer></script>

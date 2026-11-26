@@ -105,13 +105,30 @@
   // ----------------------------------------------------------- data inputs
   function fieldIds(which) { return { txt: $("txt" + which), meta: $("meta" + which), file: $("file" + which), box: $("drop" + which) }; }
 
+  // What each card shows once loaded: a filename (or "Pasted text" / "Sample
+  // data") and a row count.
+  const sources = { Gateway: "", Merchant: "" };
+
+  function rowCount(text) {
+    const t = text.trim();
+    if (t[0] === "[" || t[0] === "{") {
+      try {
+        const data = JSON.parse(t);
+        if (Array.isArray(data)) return data.length;
+        for (const v of Object.values(data)) if (Array.isArray(v)) return v.length;
+      } catch (e) { /* fall through to counting lines */ }
+    }
+    const lines = t.split(/\r\n|\r|\n/).filter((l) => l.trim()).length;
+    return Math.max(lines - 1, 0);   // the first line is the header
+  }
+
   function updateMeta(which) {
     const { txt, meta } = fieldIds(which);
     const text = txt.value;
-    if (!text.trim()) meta.textContent = "Empty";
+    if (!text.trim()) { sources[which] = ""; meta.textContent = "Empty"; }
     else {
-      const lines = text.split(/\r\n|\r|\n/).filter((l) => l.trim()).length;
-      meta.textContent = lines + " lines · " + prettyBytes(bytesOf(text));
+      const n = rowCount(text);
+      meta.textContent = (sources[which] || "Pasted text") + " · " + n + (n === 1 ? " row" : " rows");
     }
     txt.removeAttribute("aria-invalid");
     updateRunEnabled();
@@ -133,15 +150,16 @@
       return;
     }
     txt.value = await file.text();
+    sources[which] = file.name;
     updateMeta(which);
   }
 
   for (const which of ["Gateway", "Merchant"]) {
     const { txt, file, box } = fieldIds(which);
-    txt.addEventListener("input", () => updateMeta(which));
+    txt.addEventListener("input", () => { sources[which] = ""; updateMeta(which); });
     file.addEventListener("change", () => { loadFile(which, file.files[0]); file.value = ""; });
     document.querySelector('[data-pick="' + which + '"]').addEventListener("click", () => file.click());
-    document.querySelector('[data-clear="' + which + '"]').addEventListener("click", () => { txt.value = ""; updateMeta(which); txt.focus(); });
+    document.querySelector('[data-clear="' + which + '"]').addEventListener("click", () => { txt.value = ""; updateMeta(which); document.querySelector('[data-pick="' + which + '"]').focus(); });
     for (const t of ["dragenter", "dragover"]) {
       box.addEventListener(t, (ev) => { ev.preventDefault(); box.classList.add("over"); });
     }
@@ -150,6 +168,19 @@
     }
     box.addEventListener("drop", (ev) => { const f = ev.dataTransfer && ev.dataTransfer.files[0]; if (f) loadFile(which, f); });
   }
+
+  // The large textareas stay hidden until "Paste text instead" is used.
+  function setPasteOpen(open) {
+    for (const el of document.querySelectorAll("[data-paste]")) el.hidden = !open;
+    const btn = $("togglePaste");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.textContent = open ? "Hide pasted text" : "Paste text instead";
+  }
+  $("togglePaste").addEventListener("click", () => {
+    const open = $("togglePaste").getAttribute("aria-expanded") !== "true";
+    setPasteOpen(open);
+    if (open) $("txtGateway").focus();
+  });
 
   function templateLink(id, text) {
     const a = $(id);
@@ -182,6 +213,7 @@
       const sample = await res.json();
       $("txtGateway").value = sample.gateway;
       $("txtMerchant").value = sample.merchant;
+      sources.Gateway = sources.Merchant = "Sample data";
       document.querySelector('input[name="unit"][value="rupees"]').checked = true;
       updateUnitHelp();
       updateMeta("Gateway");
@@ -205,6 +237,7 @@
     $("runStatus").textContent = "Something needs attention.";
     if (field === "gateway" || field === "merchant") {
       const el = $("txt" + field[0].toUpperCase() + field.slice(1));
+      setPasteOpen(true);
       el.setAttribute("aria-invalid", "true");
       el.focus();
     }

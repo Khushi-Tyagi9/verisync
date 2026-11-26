@@ -14,10 +14,6 @@ from dashboard.config import DashboardSettings
 DASH = Path(__file__).resolve().parents[2] / "dashboard"
 CSS = (DASH / "assets" / "app.css").read_text(encoding="utf-8")
 CSS_RULES = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)   # declarations only, no comments
-DESCRIPTION = (
-    "Compare your payment gateway's records with your merchant's order records, and see "
-    "which orders match, which can be safely corrected, and which need a person to look."
-)
 
 
 def _page(**over):
@@ -32,44 +28,73 @@ def test_page_has_no_unsubstituted_placeholders():
         assert not re.findall(r"<!--[A-Z_]+-->", text)
 
 
-def test_first_screen_copy():
+def test_hero_comes_first_with_the_specified_copy():
     text = _page().get("/").text
-    assert DESCRIPTION in text.replace("&#39;", "'")
-    assert "Recommendations only." in text and "does not change any merchant system" in text
-    for needle in ("Upload data", "Gateway export", "Merchant orders", ">Run<", "Results",
-                   "Recommended actions", "Load sample data", "Gateway template (CSV)",
-                   "Merchant template (CSV)", "Download corrections CSV", "Download review CSV"):
+    assert text.count("<h1") == 1 and '<h1 id="hTitle">Verisync</h1>' in text
+    assert "Find the payments your gateway and your orders disagree on." in text
+    assert ("Upload a gateway export and a merchant export. Verisync matches every order and tells you which "
+            "match, which can be safely corrected, and which need a person.") in text
+    assert "Recommendations only. Nothing is stored." in text
+    assert 'class="btn primary" href="#try">Try it<' in text and 'href="#how">How it works<' in text
+    assert text.index("<h1") < text.index('id="how"') < text.index('id="verdicts"') < text.index('id="try"')
+
+
+def test_top_bar_links_and_footer():
+    text = _page().get("/").text
+    nav = text[text.index('<nav class="topbar-row"'):text.index("</nav>")]
+    assert ">Verisync</a>" in nav
+    for label in ("How it works", "Try it", "System activity"):
+        assert f">{label}</a>" in nav
+    assert ("Tested on simulated data. Verisync records recommended corrections; it does not change any "
+            "merchant system.") in text
+    assert "https://github.com/Khushi-Tyagi9/verisync" in text
+    assert 'id="try"' in text and ">Try it</h2>" in text
+
+
+def test_tool_copy_and_ids():
+    text = _page().get("/").text
+    for needle in ("Gateway export", "Merchant orders", ">Run<", "Results", "Recommended actions",
+                   "Load sample data", "Gateway template (CSV)", "Merchant template (CSV)",
+                   "Download corrections CSV", "Download review CSV", "Paste text instead"):
         assert needle in text, needle
     assert 'id="tab-reconcile" aria-controls="panel-reconcile" aria-selected="true"' in text
 
 
+def test_textareas_are_hidden_until_paste_text_instead_is_used():
+    text = _page().get("/").text
+    assert text.count('data-paste hidden') == 2
+    assert 'id="togglePaste" aria-expanded="false"' in text
+
+
 def test_page_order_matches_the_layout():
     text = _page().get("/").text
-    order = [text.index(DESCRIPTION.split(",")[0]), text.index('id="howto"'), text.index('class="uploads"'),
-             text.index('id="run"'), text.index('id="cards"'), text.index('class="grid results"')]
+    order = [text.index("<h1"), text.index('id="how"'), text.index('class="verdict-grid"'), text.index('id="try"'),
+             text.index('class="uploads"'), text.index('id="run"'), text.index('id="cards"'),
+             text.index('class="grid results"')]
     assert order == sorted(order)
 
 
-def test_how_it_works_is_collapsed_and_explains_every_verdict():
+def test_steps_and_verdict_cards_explain_everything():
     text = _page().get("/").text
-    start = text.index('<details class="howto" id="howto"')
-    tag = text[start:text.index(">", start)]
-    assert " open" not in tag
-    body = text[start:text.index("</details>", start)]
+    for step in ("Upload two exports", "Orders are matched by ID", "Get a verdict and a reason"):
+        assert step in text
+    body = text[text.index('id="verdicts"'):text.index('id="try"')]
     for code in ("AUTO_CORRECT", "CONSISTENT", "FLAGGED_RISKY", "DISPUTED", "CORRELATION_FAILED", "UNRESOLVED"):
         assert f"<code>{code}</code>" in body
+        assert f"pill v-{code}" in body
     assert "Gateway captured but merchant behind</strong> is treated as safe" in body
     assert "Gateway failed but merchant shows paid</strong> is always flagged for a person" in body
-    for step in ("Upload a gateway export and a merchant export (CSV or JSON), or load the sample.",
-                 "compares the two statuses and amounts.", "Nothing is changed or stored."):
-        assert step in body
 
 
 def test_engine_terms_stay_off_the_main_screen():
     text = _page().get("/").text
-    main_screen = text[:text.index('<details class="howto"')] + text[text.index("</details>"):]
     for term in ("drift=", "INDETERMINATE", "ARM_RECHECK", "FLAG_FOR_REVIEW"):
-        assert term not in main_screen
+        assert term not in text
+
+
+def test_no_banned_delivery_claims():
+    text = _page().get("/").text.lower()
+    assert "exactly-once" not in text and "real-time" not in text
 
 
 def test_live_tab_and_badge_only_appear_in_live_mode():
@@ -118,13 +143,15 @@ def test_visual_rules():
     assert "italic" not in CSS_RULES
     assert "dashed" not in CSS_RULES
     assert "box-shadow" not in CSS_RULES and "gradient" not in CSS_RULES and "text-shadow" not in CSS_RULES
-    assert "position: sticky" in CSS
+    assert re.search(r"\.topbar \{[^}]*position: sticky", CSS_RULES)
+    assert "scroll-margin-top" in CSS and "prefers-reduced-motion: no-preference" in CSS
 
 
 def test_body_table_and_title_sizes():
     assert "font: 400 15px/24px var(--sans)" in CSS
     assert re.search(r"table\.grid \{[^}]*font-size: 14px", CSS)
-    assert re.search(r"\.page-title \{[^}]*font-size: 24px;[^}]*font-weight: 600", CSS)
+    assert re.search(r"\.hero h1 \{[^}]*font-size: 64px;[^}]*font-weight: 600", CSS)
+    assert re.search(r"\.hero h1 \{[^}]*font-size: 40px", CSS[CSS.index("max-width: 760px"):])
 
 
 def test_upload_panels_have_solid_borders_and_no_numbered_circles():

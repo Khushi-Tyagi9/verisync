@@ -40,9 +40,9 @@ def ratio(a: str, b: str) -> float:
 
 
 SPEC = {
-    "light": {"--page": "#FAFAFA", "--surface": "#FFFFFF", "--border": "#E5E7EB",
-              "--text": "#111827", "--muted": "#6B7280", "--accent": "#2F4BFF"},
-    "dark": {"--page": "#0B0D12", "--surface": "#12151C", "--border": "#232733",
+    "light": {"--page": "#FFFFFF", "--subtle": "#F6F7F9", "--surface": "#FFFFFF", "--border": "#E5E7EB",
+              "--text": "#111827", "--muted": "#4B5563", "--accent": "#2F4BFF"},
+    "dark": {"--page": "#0B0D12", "--subtle": "#171B24", "--surface": "#12151C", "--border": "#232733",
              "--text": "#E6E8EE", "--muted": "#9AA1B2", "--accent": "#7C8CFF"},
 }
 
@@ -71,7 +71,8 @@ def test_dark_theme_redefines_every_colour_token():
 
 TEXT_PAIRS = [
     ("--text", "--page"), ("--text", "--surface"),
-    ("--muted", "--page"), ("--muted", "--surface"),
+    ("--muted", "--page"), ("--muted", "--surface"), ("--muted", "--subtle"),
+    ("--text", "--subtle"), ("--accent", "--subtle"),
     ("--accent", "--page"), ("--accent", "--surface"),          # links
     ("--on-accent", "--accent"),                                # primary button label
     ("--pill-grey-fg", "--pill-grey-bg"), ("--pill-blue-fg", "--pill-blue-bg"),
